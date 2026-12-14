@@ -137,13 +137,14 @@ def api_export_pdf():
     body = body or {}
     pdf_bytes = exportpdf.build(body)
     from datetime import datetime
-    fname = f"제안서-담보별-비교표-{datetime.now().strftime("%Y-%m-%d")}.pdf"
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    fname = f"제안서-담보별-비교표-{today_str}.pdf"
     encoded_fname = quote(fname)
     return Response(
         pdf_bytes,
         mimetype="application/pdf",
         headers={
-            "Content-Disposition": f"attachment; filename="proposal-comparison.pdf"; filename*=UTF-8''{encoded_fname}"
+            "Content-Disposition": f"attachment; filename=proposal-comparison.pdf; filename*=UTF-8''{encoded_fname}"
         },
     )
 
