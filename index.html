@@ -484,7 +484,7 @@
       <button type="button" onclick="addInsurer('비갱신')">+ 비갱신 추가</button>
       <button type="button" onclick="addInsurer('갱신')">+ 갱신 추가</button>
       <button type="button" onclick="clearAllInsurers()">전체 비우기</button>
-      <a class="btn primary" href="prompt:제안서 담보별 보험료 계산기에서 지금 비교표 PDF로 보내줘" style="text-decoration:none;display:inline-flex;align-items:center;">채팅으로 PDF 받기</a>
+      
       <button type="button" id="btnExport" onclick="exportPdf()">직접 PDF 저장</button>
       <button type="button" onclick="window.print()">PC 인쇄</button>
       <button type="button" class="danger-ghost" onclick="resetDemo()">샘플 복원</button>
@@ -585,11 +585,12 @@
 
   <div class="footer-cta">
     <p>특정 보험사 PDF 양식이 잘 안 읽히면 채팅에 샘플 PDF를 하나만 올려 주세요. 바로 그 양식에 맞게 인식 규칙을 추가해 드립니다.</p>
-    <a class="btn" href="prompt:제안서 담보별 보험료 계산기에 새 제안서 내용을 채워 주세요">피클에게 제안서 입력 맡기기</a>
+    
   </div>
 </div>
 
 <script>
+window.initialData = window.initialData || { has_backend: location.protocol !== "file:" };
 const STORAGE_KEY_INSURERS = "calc_insurers_v4";
 const STORAGE_KEY_COVERAGES = "calc_coverages_v4";
 const STORAGE_KEY_CODES = "calc_codes_v4";
@@ -1353,8 +1354,7 @@ async function exportPdf() {
 
     const primaryHref = isMobile ? dataUrl : blobUrl;
     status.innerHTML = `<span>PDF가 준비됐어요 (${Math.max(1, Math.round(pdfBlob.size / 1024))}KB). 창이 안 뜨면 아래 버튼으로 받아 주세요.</span>
-      <a class="btn primary" href="prompt:제안서 담보별 보험료 계산기에서 지금 비교표 PDF로 보내줘" style="text-decoration:none;">채팅으로 PDF 받기</a>
-      <a id="pdfDownloadLink" class="btn" download="${fname}" href="${primaryHref}">PDF 파일 저장</a>
+      <a id="pdfDownloadLink" class="btn primary" download="${fname}" href="${primaryHref}" style="text-decoration:none;">PDF 파일 저장</a>
       <button type="button" class="btn" onclick="window.print()">PC 인쇄</button>`;
     const link = document.getElementById("pdfDownloadLink");
     if (link) link.click();
