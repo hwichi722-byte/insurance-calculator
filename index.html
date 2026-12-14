@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>제안서 담보별 보험료 계산기</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-sub: #475569;
+    --text-muted: #94a3b8;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --accent-text: #115e59;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --blue: #1d4ed8;
+    --blue-soft: #eff6ff;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #273549;
+      --text: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #64748b;
+      --accent: #14b8a6;
+      --accent-soft: #134e4a;
+      --accent-text: #99f6e4;
+      --warn: #fbbf24;
+      --warn-soft: #451a03;
+      --danger: #f87171;
+      --danger-soft: #450a0a;
+      --blue: #60a5fa;
+      --blue-soft: #172554;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  header.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .title-block h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .title-block p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-sub);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button, a.btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  button.danger-ghost { color: var(--danger); }
+  button:active { opacity: 0.85; }
+
+  .pdf-upload-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    background: var(--surface);
+    border: 2px dashed var(--accent);
+    border-radius: 14px;
+  }
+  .pdf-upload-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pdf-upload-info strong { font-size: 14px; color: var(--text); }
+  .pdf-upload-info span { font-size: 12px; color: var(--text-sub); }
+  .pdf-status {
+    width: 100%;
+    font-size: 12px;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+  .pdf-status.err { color: var(--danger); background: var(--danger-soft); }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sub);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--text);
+    color: var(--surface);
+    border-color: var(--text);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .insurer-name-input {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    background: transparent;
+    border: 1px dashed transparent;
+    border-radius: 6px;
+    padding: 2px 4px;
+    width: 100%;
+    min-width: 0;
+  }
+  .insurer-name-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+  .type-pill {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 0;
+    cursor: pointer;
+  }
+  .type-pill.non { background: var(--accent-soft); color: var(--accent-text); }
+  .type-pill.ren { background: var(--warn-soft); color: var(--warn); }
+
+  .term-sub {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+  .kpi-num {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    margin: 2px 0;
+  }
+  .kpi-meta {
+    font-size: 12px;
+    color: var(--text-sub);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    align-items: center;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .panel-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-2);
+  }
+  .panel-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .panel-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .filter-pills {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .filter-pill {
+    border: 0;
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    cursor: pointer;
+  }
+  .filter-pill.active {
+    background: var(--text);
+    color: var(--surface);
+  }
+  select, input[type="number"], input[type="text"] {
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 680px;
+  }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+  tr.group-row td {
+    background: var(--surface-2);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--text);
+    padding: 8px 12px;
+  }
+  .code-pill {
+    display: inline-block;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    margin-right: 6px;
+  }
+  .cell-stack { display: flex; flex-direction: column; gap: 4px; }
+  .cell-row { display: flex; align-items: center; gap: 6px; }
+  .num-input {
+    width: 88px;
+    text-align: right;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 600;
+  }
+  .unit-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  .calc-line {
+    font-size: 11px;
+    color: var(--text-sub);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .rank-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .rank-tag.r1-non { background: var(--accent-soft); color: var(--accent-text); }
+  .rank-tag.r1-ren { background: var(--warn-soft); color: var(--warn); }
+  .rank-tag.r-other { background: var(--surface-2); color: var(--text-sub); border: 1px solid var(--border); }
+
+  .rank-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .rank-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--surface-2);
+  }
+  .rank-card h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .rank-group-title {
+    font-size: 11px;
+    font-weight: 800;
+    margin: 8px 0 4px;
+    color: var(--text-sub);
+  }
+  .rank-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: var(--surface);
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+  .rank-item.top { font-weight: 700; border: 1px solid var(--accent); }
+
+  .cov-btn {
+    width: 100%;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .cov-btn.yes { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+  .cov-btn.partial { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+  .cov-btn.no { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .preset-chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-sub);
+    cursor: pointer;
+  }
+
+  .footer-cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    background: var(--blue-soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .footer-cta p { margin: 0; font-size: 13px; color: var(--text); }
+  .hidden { display: none !important; }
+
+  .export-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .export-status.err { background: var(--danger-soft); color: var(--danger); }
+  .note-line { font-size: 10px; color: var(--accent-text); }
+
+  .extras { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .extras summary { cursor: pointer; padding: 11px 14px; font-size: 12.5px; font-weight: 700; color: var(--text-sub); }
+  .extras-body { padding: 0 14px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .extras-ins { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--surface-2); }
+  .extras-ins h4 { margin: 0 0 6px; font-size: 12px; font-weight: 800; }
+  .extras-ins li { font-size: 11.5px; color: var(--text-sub); display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; list-style: none; }
+  .extras-ins ul { margin: 0; padding: 0; }
+
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff; color: #000; }
+    .actions, .tabs, .preset-bar, .footer-cta, .pdf-upload-bar, .export-status, .notice-banner, .row-del, .ins-del, .add-row-bar { display: none !important; }
+    .panel { box-shadow: none; break-inside: avoid; }
+    .table-wrap { overflow: visible !important; }
+    table { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="title-block">
+      <h1>제안서 담보별 보험료 계산기</h1>
+      <p>비갱신(세만기·납입 후 보장유지)과 갱신(연만기·납입=만기)을 자동 구분하고 그룹별 저렴한 순위를 비교합니다.</p>
+    </div>
+    <div class="actions">
+      <button type="button" onclick="addInsurer('비갱신')">+ 비갱신 추가</button>
+      <button type="button" onclick="addInsurer('갱신')">+ 갱신 추가</button>
+      <button type="button" onclick="clearAllInsurers()">전체 비우기</button>
+      <a class="btn primary" href="prompt:제안서 담보별 보험료 계산기에서 지금 비교표 PDF로 보내줘" style="text-decoration:none;display:inline-flex;align-items:center;">채팅으로 PDF 받기</a>
+      <button type="button" id="btnExport" onclick="exportPdf()">직접 PDF 저장</button>
+      <button type="button" onclick="window.print()">PC 인쇄</button>
+      <button type="button" class="danger-ghost" onclick="resetDemo()">샘플 복원</button>
+    </div>
+  </header>
+
+  <section id="exportStatus" class="export-status hidden"></section>
+
+  <section class="pdf-upload-bar">
+    <div class="pdf-upload-info">
+      <strong>가입제안서 PDF 여러 개 한 번에 올리기 (갱신 · 비갱신 혼합 가능)</strong>
+      <span>연만기/납입=만기는 [갱신], 세만기/20년납100세 등은 [비갱신]으로 자동 분류되어 보험사별로 추가됩니다.</span>
+    </div>
+    <div class="pdf-upload-controls">
+      <input type="file" id="pdfInput" accept=".pdf,application/pdf" multiple class="hidden" onchange="handlePdfFiles(this.files)" />
+      <button type="button" class="primary" onclick="document.getElementById('pdfInput').click()">+ PDF 파일 선택 (다중 가능)</button>
+    </div>
+    <div id="pdfStatus" class="pdf-status hidden"></div>
+  </section>
+
+  <section class="kpi-grid" id="kpiGrid"></section>
+
+  <details id="extrasBox" class="extras hidden">
+    <summary id="extrasSummary">표에 넣지 않은 그 외 담보 보기</summary>
+    <div class="extras-body" id="extrasBody"></div>
+  </details>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-view="premium" onclick="setView('premium')">1. 담보별 보험료 · 순위</button>
+    <button type="button" class="tab" data-view="ranking" onclick="setView('ranking')">2. 비갱신/갱신 저렴한 순위표</button>
+    <button type="button" class="tab" data-view="codes" onclick="setView('codes')">3. 질병코드별 보장 (I60~I69 · I20~I50)</button>
+    <button type="button" class="tab" data-view="terms" onclick="setView('terms')">4. 감액 · 면책 · 실수령액</button>
+  </nav>
+
+  <!-- VIEW 1: 담보별 보험료 & 단가 환산 -->
+  <section class="panel" id="view-premium">
+    <div class="panel-head">
+      <h2>담보별 가입금액 &amp; 기준금액당 순위 비교</h2>
+      <div class="panel-controls">
+        <div class="filter-pills">
+          <button type="button" class="filter-pill active" data-filter="all" onclick="setTypeFilter('all')">전체</button>
+          <button type="button" class="filter-pill" data-filter="비갱신" onclick="setTypeFilter('비갱신')">비갱신만</button>
+          <button type="button" class="filter-pill" data-filter="갱신" onclick="setTypeFilter('갱신')">갱신만</button>
+        </div>
+        <label>기준:
+          <select id="baseAmountSelect" onchange="changeBaseAmount(this.value)">
+            <option value="1000">1,000만 원당</option>
+            <option value="2000">2,000만 원당</option>
+            <option value="3000">3,000만 원당</option>
+            <option value="5000">5,000만 원당</option>
+          </select>
+        </label>
+        <button type="button" onclick="addCoverageRow()">+ 담보 추가</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table id="premiumTable"></table>
+    </div>
+  </section>
+
+  <!-- VIEW 2: 비갱신/갱신 그룹별 저렴한 순위표 -->
+  <section class="panel hidden" id="view-ranking">
+    <div class="panel-head">
+      <h2>담보별 보험사 저렴한 순위 (비갱신끼리 · 갱신끼리 비교)</h2>
+      <div class="panel-controls">
+        <span>선택한 기준 금액당 단가가 낮은 순서입니다.</span>
+      </div>
+    </div>
+    <div class="rank-grid" id="rankGrid"></div>
+  </section>
+
+  <!-- VIEW 3: 질병코드별 보장 비교 -->
+  <section class="panel hidden" id="view-codes">
+    <div class="panel-head">
+      <h2>질병코드별 실제 보장 여부 (클릭해서 전환)</h2>
+      <div class="panel-controls">
+        <span>클릭 시: 보장 → 감액/일부 → 미보장 순환</span>
+      </div>
+    </div>
+    <div class="preset-bar" id="presetBar"></div>
+    <div class="table-scroll">
+      <table id="codeTable"></table>
+    </div>
+  </section>
+
+  <!-- VIEW 4: 감액/면책 & 실수령액 -->
+  <section class="panel hidden" id="view-terms">
+    <div class="panel-head">
+      <h2>가입 초기 면책 · 감액 조건 &amp; 1년 이내 실수령액</h2>
+      <div class="panel-controls">
+        <span>가입금액 × 1년 이내 지급률 = 실제 수령액</span>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table id="termsTable"></table>
+    </div>
+  </section>
+
+  <div class="footer-cta">
+    <p>특정 보험사 PDF 양식이 잘 안 읽히면 채팅에 샘플 PDF를 하나만 올려 주세요. 바로 그 양식에 맞게 인식 규칙을 추가해 드립니다.</p>
+    <a class="btn" href="prompt:제안서 담보별 보험료 계산기에 새 제안서 내용을 채워 주세요">피클에게 제안서 입력 맡기기</a>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY_INSURERS = "calc_insurers_v4";
+const STORAGE_KEY_COVERAGES = "calc_coverages_v4";
+const STORAGE_KEY_CODES = "calc_codes_v4";
+const STORAGE_KEY_BASE = "calc_base_v4";
+
+const DEFAULT_INSURERS = [
+  { id: "ins1", name: "A사 (비갱신)", planType: "비갱신", termLabel: "20년납 100세만기" },
+  { id: "ins2", name: "B사 (비갱신)", planType: "비갱신", termLabel: "20년납 90세만기" },
+  { id: "ins3", name: "C사 (갱신)", planType: "갱신", termLabel: "20년납 20년만기" },
+  { id: "ins4", name: "D사 (갱신)", planType: "갱신", termLabel: "10년납 10년만기" }
+];
+
+const DEFAULT_COVERAGES = [
+  {
+    id: "cov_cancer",
+    name: "암 진단비",
+    values: {
+      ins1: { amount: 5000, premium: 42500, waitingDays: 90, reductionMonths: 12, reductionPct: 50 },
+      ins2: { amount: 5000, premium: 46000, waitingDays: 90, reductionMonths: 0, reductionPct: 100 },
+      ins3: { amount: 5000, premium: 18500, waitingDays: 90, reductionMonths: 12, reductionPct: 50 },
+      ins4: { amount: 3000, premium: 9900, waitingDays: 90, reductionMonths: 12, reductionPct: 50 }
+    }
+  },
+  {
+    id: "cov_sim",
+    name: "유사암 진단비",
+    values: {
+      ins1: { amount: 1000, premium: 4800, waitingDays: 90, reductionMonths: 12, reductionPct: 50 },
+      ins2: { amount: 1000, premium: 5200, waitingDays: 90, reductionMonths: 0, reductionPct: 100 },
+      ins3: { amount: 1000, premium: 2100, waitingDays: 90, reductionMonths: 12, reductionPct: 50 },
+      ins4: { amount: 1000, premium: 1900, waitingDays: 90, reductionMonths: 12, reductionPct: 50 }
+    }
+  },
+  {
+    id: "cov_brain",
+    name: "뇌혈관질환 진단비",
+    values: {
+      ins1: { amount: 2000, premium: 18400, waitingDays: 0, reductionMonths: 12, reductionPct: 50 },
+      ins2: { amount: 1000, premium: 10500, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins3: { amount: 2000, premium: 7600, waitingDays: 0, reductionMonths: 12, reductionPct: 50 },
+      ins4: { amount: 2000, premium: 8400, waitingDays: 0, reductionMonths: 12, reductionPct: 50 }
+    }
+  },
+  {
+    id: "cov_heart",
+    name: "심혈관(허혈성심장) 진단비",
+    values: {
+      ins1: { amount: 2000, premium: 15600, waitingDays: 0, reductionMonths: 12, reductionPct: 50 },
+      ins2: { amount: 1000, premium: 8900, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins3: { amount: 2000, premium: 6800, waitingDays: 0, reductionMonths: 12, reductionPct: 50 },
+      ins4: { amount: 2000, premium: 6200, waitingDays: 0, reductionMonths: 12, reductionPct: 50 }
+    }
+  },
+  {
+    id: "cov_surg_sum",
+    name: "질병 1~5종 수술비(합산)",
+    values: {
+      ins1: { amount: 1150, premium: 20000, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins2: { amount: 1150, premium: 22000, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins3: { amount: 1150, premium: 11000, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins4: { amount: 1150, premium: 12500, waitingDays: 0, reductionMonths: 0, reductionPct: 100 }
+    }
+  },
+  {
+    id: "cov_surg_top",
+    name: "질병 5종 수술비(최대)",
+    values: {
+      ins1: { amount: 1000, premium: 14000, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins2: { amount: 500, premium: 11000, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins3: { amount: 1000, premium: 5800, waitingDays: 0, reductionMonths: 0, reductionPct: 100 },
+      ins4: { amount: 500, premium: 4700, waitingDays: 0, reductionMonths: 0, reductionPct: 100 }
+    }
+  }
+];
+
+const DISEASE_GROUPS = [
+  {
+    group: "뇌혈관질환 (I60 ~ I69)",
+    items: [
+      { code: "I60", name: "지주막하출혈" },
+      { code: "I61", name: "뇌내출혈" },
+      { code: "I62", name: "기타 비외상성 두개내 출혈" },
+      { code: "I63", name: "뇌경색증" },
+      { code: "I64", name: "출혈 또는 경색증으로 명시되지 않은 뇌졸중" },
+      { code: "I65", name: "뇌전동맥의 폐쇄 및 협착" },
+      { code: "I66", name: "대뇌동맥의 폐쇄 및 협착" },
+      { code: "I67", name: "기타 뇌혈관질환" },
+      { code: "I68", name: "달리 분류된 질환에서의 뇌혈관장애" },
+      { code: "I69", name: "뇌혈관질환의 후유증" }
+    ]
+  },
+  {
+    group: "심장질환 (I20 ~ I25 · I30 ~ I50)",
+    items: [
+      { code: "I20", name: "협심증" },
+      { code: "I21", name: "급성심근경색증" },
+      { code: "I22", name: "후속심근경색증" },
+      { code: "I23", name: "급성심근경색증 후 특정 현존 합병증" },
+      { code: "I24", name: "기타 급성 허혈심장질환" },
+      { code: "I25", name: "만성 허혈심장병" },
+      { code: "I30~I50", name: "심부전 · 부정맥 등 기타 심장질환" }
+    ]
+  }
+];
+
+function buildDefaultCodes() {
+  const map = {};
+  DISEASE_GROUPS.forEach((g) => {
+    g.items.forEach((it) => {
+      map[it.code] = {
+        ins1: { status: "yes" },
+        ins2: { status: (it.code === "I67" || it.code === "I68" || it.code === "I69" || it.code === "I30~I50") ? "no" : "yes" },
+        ins3: { status: "yes" },
+        ins4: { status: (it.code === "I20" || it.code === "I64" || it.code === "I67" || it.code === "I68" || it.code === "I69" || it.code === "I30~I50") ? "no" : "yes" }
+      };
+    });
+  });
+  return map;
+}
+
+let state = {
+  view: "premium",
+  typeFilter: "all",
+  baseAmount: Number(localStorage.getItem(STORAGE_KEY_BASE) || 1000),
+  insurers: JSON.parse(localStorage.getItem(STORAGE_KEY_INSURERS) || "null") || structuredClone(DEFAULT_INSURERS),
+  coverages: JSON.parse(localStorage.getItem(STORAGE_KEY_COVERAGES) || "null") || structuredClone(DEFAULT_COVERAGES),
+  codes: JSON.parse(localStorage.getItem(STORAGE_KEY_CODES) || "null") || buildDefaultCodes()
+};
+
+function saveState(part) {
+  if (!part || part === "insurers") localStorage.setItem(STORAGE_KEY_INSURERS, JSON.stringify(state.insurers));
+  if (!part || part === "coverages") localStorage.setItem(STORAGE_KEY_COVERAGES, JSON.stringify(state.coverages));
+  if (!part || part === "codes") localStorage.setItem(STORAGE_KEY_CODES, JSON.stringify(state.codes));
+  if (!part || part === "base") localStorage.setItem(STORAGE_KEY_BASE, String(state.baseAmount));
+}
+
+function fmtWon(n) {
+  return Math.round(n || 0).toLocaleString("ko-KR") + "원";
+}
+
+function setView(v) {
+  state.view = v;
+  document.querySelectorAll(".tab").forEach(btn => btn.classList.toggle("active", btn.dataset.view === v));
+  ["premium", "ranking", "codes", "terms"].forEach(id => {
+    document.getElementById("view-" + id).classList.toggle("hidden", id !== v);
+  });
+}
+
+function setTypeFilter(f) {
+  state.typeFilter = f;
+  document.querySelectorAll(".filter-pill").forEach(btn => btn.classList.toggle("active", btn.dataset.filter === f));
+  renderPremiumTable();
+}
+
+function changeBaseAmount(val) {
+  state.baseAmount = Number(val);
+  saveState("base");
+  renderAll();
+}
+
+function toggleInsurerType(id) {
+  const ins = state.insurers.find(x => x.id === id);
+  if (!ins) return;
+  ins.planType = ins.planType === "비갱신" ? "갱신" : "비갱신";
+  saveState("insurers");
+  renderAll();
+}
+
+function updateInsurerName(id, val) {
+  const ins = state.insurers.find(x => x.id === id);
+  if (ins) {
+    ins.name = val;
+    saveState("insurers");
+    renderAll();
+  }
+}
+
+function addInsurer(planType = "비갱신") {
+  const idx = state.insurers.length + 1;
+  const id = "ins" + Date.now().toString(36);
+  state.insurers.push({
+    id,
+    name: `보험사 ${idx} (${planType})`,
+    planType,
+    termLabel: planType === "비갱신" ? "20년납 100세만기" : "20년납 20년만기"
+  });
+  state.coverages.forEach(c => {
+    c.values[id] = { amount: 1000, premium: 0, waitingDays: 0, reductionMonths: 0, reductionPct: 100 };
+  });
+  Object.keys(state.codes).forEach(code => {
+    state.codes[code][id] = { status: "yes" };
+  });
+  saveState();
+  renderAll();
+}
+
+function removeInsurer(id) {
+  state.insurers = state.insurers.filter(x => x.id !== id);
+  saveState("insurers");
+  renderAll();
+}
+
+function clearAllInsurers() {
+  state.insurers = [];
+  state.coverages = DEFAULT_COVERAGES.map(c => ({ id: c.id, name: c.name, values: {} }));
+  saveState();
+  renderAll();
+}
+
+function addCoverageRow() {
+  const id = "cov_" + Date.now().toString(36);
+  const row = { id, name: "새 담보 (클릭해 수정)", values: {} };
+  state.insurers.forEach(ins => {
+    row.values[ins.id] = { amount: 1000, premium: 0, waitingDays: 0, reductionMonths: 0, reductionPct: 100 };
+  });
+  state.coverages.push(row);
+  saveState("coverages");
+  renderAll();
+}
+
+function updateCoverageName(covId, val) {
+  const c = state.coverages.find(x => x.id === covId);
+  if (c) { c.name = val; saveState("coverages"); renderRanking(); renderTermsTable(); }
+}
+
+function updateCovField(covId, insId, field, val) {
+  const c = state.coverages.find(x => x.id === covId);
+  if (!c) return;
+  if (!c.values[insId]) c.values[insId] = { amount: 0, premium: 0, waitingDays: 0, reductionMonths: 0, reductionPct: 100 };
+  c.values[insId][field] = Number(val) || 0;
+  saveState("coverages");
+  renderKPI();
+  renderPremiumTable();
+  renderRanking();
+  renderTermsTable();
+}
+
+function cycleCodeStatus(code, insId) {
+  const entry = state.codes[code]?.[insId];
+  if (!entry) return;
+  const order = ["yes", "partial", "no"];
+  entry.status = order[(order.indexOf(entry.status) + 1) % order.length];
+  saveState("codes");
+  renderKPI();
+  renderCodeTable();
+}
+
+function applyPreset(insId, mode) {
+  const allCodes = DISEASE_GROUPS.flatMap(g => g.items.map(i => i.code));
+  allCodes.forEach(code => {
+    if (!state.codes[code][insId]) state.codes[code][insId] = { status: "yes" };
+    if (mode === "all") {
+      state.codes[code][insId].status = "yes";
+    } else if (mode === "stroke") {
+      const strokeOk = ["I60","I61","I62","I63","I65","I66","I21","I22","I23"].includes(code);
+      state.codes[code][insId].status = strokeOk ? "yes" : "no";
+    } else if (mode === "hemorrhage") {
+      const hemOk = ["I60","I61","I62","I21"].includes(code);
+      state.codes[code][insId].status = hemOk ? "yes" : "no";
+    }
+  });
+  saveState("codes");
+  renderKPI();
+  renderCodeTable();
+}
+
+function getCovUnitBase(covName, defaultBase) {
+  const nm = String(covName || "");
+  if (nm.includes("입원일당")) return 1;
+  if (["질병수술", "상해수술", "골절진단", "깁스치료"].some(k => nm.includes(k))) return 10;
+  return defaultBase;
+}
+
+function getGroupRanks(cov) {
+  // Returns { [insId]: { norm, rank, groupSize, planType } } computed separately for 비갱신 and 갱신
+  const base = getCovUnitBase(cov.name, state.baseAmount);
+  const groups = { "비갱신": [], "갱신": [] };
+  state.insurers.forEach(ins => {
+    const v = cov.values[ins.id];
+    const norm = (v && v.amount > 0 && v.premium > 0) ? (v.premium / v.amount) * base : Infinity;
+    if (norm < Infinity) {
+      groups[ins.planType].push({ id: ins.id, name: ins.name, norm });
+    }
+  });
+  groups["비갱신"].sort((a, b) => a.norm - b.norm);
+  groups["갱신"].sort((a, b) => a.norm - b.norm);
+
+  const res = {};
+  ["비갱신", "갱신"].forEach(pt => {
+    groups[pt].forEach((item, idx) => {
+      res[item.id] = { norm: item.norm, rank: idx + 1, groupSize: groups[pt].length, planType: pt };
+    });
+  });
+  return { byInsurer: res, groups };
+}
+
+function renderKPI() {
+  if (!state.insurers.length) {
+    document.getElementById("kpiGrid").innerHTML = `<div class="kpi-card"><b>비교할 보험사가 없습니다.</b><p class="term-sub">위에서 PDF 파일을 올리거나 [+ 비갱신 추가] / [+ 갱신 추가]를 눌러 주세요.</p></div>`;
+    return;
+  }
+  const totalCodes = DISEASE_GROUPS.reduce((s, g) => s + g.items.length, 0);
+  const stats = state.insurers.map(ins => {
+    let totalPrem = 0;
+    let firstYearTotal = 0;
+    state.coverages.forEach(c => {
+      const v = c.values[ins.id] || { amount: 0, premium: 0, reductionMonths: 0, reductionPct: 100 };
+      totalPrem += v.premium;
+      const factor = v.reductionMonths > 0 ? (v.reductionPct / 100) : 1;
+      firstYearTotal += v.amount * factor;
+    });
+    let covered = 0;
+    Object.values(state.codes).forEach(row => {
+      if (row[ins.id]?.status === "yes") covered++;
+    });
+    return { ins, totalPrem, firstYearTotal, covered };
+  });
+
+  document.getElementById("kpiGrid").innerHTML = stats.map(s => `
+    <div class="kpi-card">
+      <div class="kpi-head">
+        <input class="insurer-name-input" type="text" value="${escapeHtml(s.ins.name)}" onchange="updateInsurerName('${s.ins.id}', this.value)" />
+        <button type="button" class="type-pill ${s.ins.planType === '비갱신' ? 'non' : 'ren'}" title="클릭해서 갱신/비갱신 전환" onclick="toggleInsurerType('${s.ins.id}')">${s.ins.planType}</button>
+      </div>
+      <div class="term-sub">${escapeHtml(s.ins.termLabel || s.ins.planType)}</div>
+      <div class="kpi-num">${fmtWon(s.ins.totalPremium || s.totalPrem)}<span style="font-size:12px;font-weight:500;color:var(--text-sub)"> / 월</span></div>
+      <div class="term-sub">${s.ins.totalPremium ? '제안서 총 보험료' : '인식된 담보 합계'}${s.ins.matchedCount ? ` · 담보 ${s.ins.matchedCount}개` : ''}${s.ins.rowCount ? ` / 인식 ${s.ins.rowCount}줄` : ''}</div>
+      <div class="kpi-meta">
+        <span>보장코드 <b>${s.covered}/${totalCodes}</b></span>
+        <span>1년내 실수령 <b>${Math.round(s.firstYearTotal).toLocaleString()}만</b></span>
+        <button type="button" style="padding:2px 7px;font-size:11px" onclick="removeInsurer('${s.ins.id}')">삭제</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function formatUnderwritingDisplay(ins) {
+  const base = (ins.underwritingType || ins.underwriting_type || "건강체").trim();
+  const sur = ins.hasSurcharge ? " 할증" : "";
+  const lien = (ins.lienNote || "").trim();
+  const head = `${base}${sur}`.trim();
+  return lien ? `${head} + ${lien}` : head;
+}
+
+function updateInsurerNote(insId, field, value) {
+  const ins = state.insurers.find(x => x.id === insId);
+  if (!ins) return;
+  ins[field] = value;
+  saveState("insurers");
+  renderPremiumTable();
+}
+
+function renderPremiumTable() {
+  const visibleInsurers = state.insurers.filter(ins => state.typeFilter === "all" || ins.planType === state.typeFilter);
+  if (!visibleInsurers.length) {
+    document.getElementById("premiumTable").innerHTML = `<tbody><tr><td style="padding:20px;color:var(--text-sub)">선택한 조건(${state.typeFilter})에 해당하는 보험사가 없습니다.</td></tr></tbody>`;
+    return;
+  }
+  const base = state.baseAmount;
+  let html = `<thead>
+    <tr>
+      <th style="min-width:170px;background:#faf8f2">비고 (심사·부담보)</th>`;
+  visibleInsurers.forEach(ins => {
+    const uw = ins.underwritingType || ins.underwriting_type || "건강체";
+    const sur = !!ins.hasSurcharge;
+    const lien = ins.lienNote || "";
+    const preview = formatUnderwritingDisplay(ins);
+    html += `<th style="min-width:190px;background:#faf8f2;font-weight:500;vertical-align:top">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;gap:4px;align-items:center">
+          <input type="text" list="uwPresets" value="${escapeHtml(uw)}" placeholder="건강체 / 간편 3.5.5"
+            style="flex:1;min-width:0;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px;font-weight:700"
+            onchange="updateInsurerNote('${ins.id}','underwritingType',this.value)" />
+          <label style="display:flex;align-items:center;gap:2px;font-size:11px;white-space:nowrap;cursor:pointer">
+            <input type="checkbox" ${sur ? "checked" : ""} onchange="updateInsurerNote('${ins.id}','hasSurcharge',this.checked)" />
+            할증
+          </label>
+        </div>
+        <input type="text" value="${escapeHtml(lien)}" placeholder="부담보 예: 위1년, 대장2년"
+          style="width:100%;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px"
+          onchange="updateInsurerNote('${ins.id}','lienNote',this.value)" />
+        <div style="font-size:10.5px;color:${uw.includes('간편') ? 'var(--ren)' : 'var(--non)'};font-weight:700;white-space:normal;line-height:1.25">
+          ${escapeHtml(preview)}
+        </div>
+      </div>
+    </th>`;
+  });
+  html += `</tr>
+    <tr><th style="min-width:170px">담보명</th>`;
+  visibleInsurers.forEach(ins => {
+    const cls = ins.planType === "비갱신" ? "non" : "ren";
+    html += `<th style="min-width:190px">${escapeHtml(ins.name)} <span class="type-pill ${cls}" style="cursor:default">${ins.planType}</span></th>`;
+  });
+  html += `</tr></thead>
+  <datalist id="uwPresets">
+    <option value="건강체"></option>
+    <option value="간편 3.5.5"></option>
+    <option value="간편 3.10.5"></option>
+    <option value="간편 3.4.5"></option>
+    <option value="간편 3.3.5"></option>
+    <option value="간편 3.2.5"></option>
+    <option value="간편 3.1"></option>
+  </datalist>
+  <tbody>`;
+
+  state.coverages.forEach(c => {
+    const covBase = getCovUnitBase(c.name, state.baseAmount);
+    const { byInsurer } = getGroupRanks(c);
+    html += `<tr>
+      <td><input type="text" value="${escapeHtml(c.name)}" style="width:100%;font-weight:700" onchange="updateCoverageName('${c.id}', this.value)" /></td>`;
+    visibleInsurers.forEach(ins => {
+      const v = c.values[ins.id] || { amount: 0, premium: 0 };
+      const rInfo = byInsurer[ins.id];
+      let rankBadge = "";
+      if (rInfo) {
+        if (rInfo.rank === 1) {
+          rankBadge = `<span class="rank-tag ${rInfo.planType === '비갱신' ? 'r1-non' : 'r1-ren'}">${rInfo.planType} 1위</span>`;
+        } else {
+          rankBadge = `<span class="rank-tag r-other">${rInfo.planType} ${rInfo.rank}위</span>`;
+        }
+      }
+      html += `<td>
+        <div class="cell-stack">
+          <div class="cell-row">
+            <input class="num-input" type="number" value="${v.amount}" onchange="updateCovField('${c.id}','${ins.id}','amount',this.value)" />
+            <span class="unit-label">만원</span>
+          </div>
+          <div class="cell-row">
+            <input class="num-input" type="number" value="${v.premium}" onchange="updateCovField('${c.id}','${ins.id}','premium',this.value)" />
+            <span class="unit-label">원/월</span>
+          </div>
+          <div class="calc-line">
+            ${rInfo ? `<span>${covBase.toLocaleString()}만당 ${fmtWon(rInfo.norm)}</span>${rankBadge}` : '<span>미가입 / 단가 없음</span>'}
+          </div>
+          ${v.note ? `<div class="calc-line note-line">${escapeHtml(v.note)}</div>` : ""}
+        </div>
+      </td>`;
+    });
+    html += `</tr>`;
+  });
+
+  html += `</tbody>`;
+  document.getElementById("premiumTable").innerHTML = html;
+}
+
+function renderRanking() {
+  document.getElementById("rankGrid").innerHTML = state.coverages.map(c => {
+    const covBase = getCovUnitBase(c.name, state.baseAmount);
+    const { groups } = getGroupRanks(c);
+    const renderGroup = (pt, label) => {
+      const list = groups[pt];
+      if (!list.length) return `<div class="rank-group-title">${label}</div><div class="term-sub">입력된 보험사 없음</div>`;
+      return `<div class="rank-group-title">${label} (${covBase.toLocaleString()}만 원당)</div>` +
+        list.map((it, idx) => `
+          <div class="rank-item ${idx === 0 ? 'top' : ''}">
+            <span><b>${idx + 1}위</b> ${escapeHtml(it.name)} <span style="font-size:11px;color:var(--text-muted)">(${Number(it.amount).toLocaleString()}만/${fmtWon(it.premium)})</span></span>
+            <span style="font-family:'JetBrains Mono',monospace">${fmtWon(it.norm)}</span>
+          </div>
+        `).join("");
+    };
+    return `
+      <div class="rank-card">
+        <h3>${escapeHtml(c.name)}</h3>
+        ${renderGroup("비갱신", "비갱신 순위")}
+        ${renderGroup("갱신", "갱신 순위")}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderPresetBar() {
+  document.getElementById("presetBar").innerHTML = state.insurers.map(ins => `
+    <span style="font-size:12px;font-weight:700;align-self:center;margin-right:4px">${escapeHtml(ins.name)}:</span>
+    <button type="button" class="preset-chip" onclick="applyPreset('${ins.id}','all')">전체 보장</button>
+    <button type="button" class="preset-chip" onclick="applyPreset('${ins.id}','stroke')">뇌졸중·심근경색만</button>
+    <button type="button" class="preset-chip" onclick="applyPreset('${ins.id}','hemorrhage')">뇌출혈·급성심근만</button>
+  `).join("");
+}
+
+function renderCodeTable() {
+  if (!state.insurers.length) { document.getElementById("codeTable").innerHTML = ""; return; }
+  let html = `<thead><tr><th style="min-width:250px">질병코드 · 질환명</th>`;
+  state.insurers.forEach(ins => {
+    html += `<th style="min-width:140px">${escapeHtml(ins.name)}</th>`;
+  });
+  html += `</tr></thead><tbody>`;
+
+  DISEASE_GROUPS.forEach(g => {
+    html += `<tr class="group-row"><td colspan="${state.insurers.length + 1}">${escapeHtml(g.group)}</td></tr>`;
+    g.items.forEach(it => {
+      html += `<tr><td><span class="code-pill">${it.code}</span>${escapeHtml(it.name)}</td>`;
+      state.insurers.forEach(ins => {
+        const entry = state.codes[it.code]?.[ins.id] || { status: "yes" };
+        const label = entry.status === "yes" ? "보장" : (entry.status === "partial" ? "일부·감액" : "미보장");
+        const mark = entry.status === "yes" ? "●" : (entry.status === "partial" ? "◐" : "✕");
+        html += `<td>
+          <button type="button" class="cov-btn ${entry.status}" onclick="cycleCodeStatus('${it.code}','${ins.id}')">
+            <span>${label}</span><span>${mark}</span>
+          </button>
+        </td>`;
+      });
+      html += `</tr>`;
+    });
+  });
+  html += `</tbody>`;
+  document.getElementById("codeTable").innerHTML = html;
+}
+
+function renderTermsTable() {
+  if (!state.insurers.length) { document.getElementById("termsTable").innerHTML = ""; return; }
+  let html = `<thead><tr><th style="min-width:170px">담보명</th>`;
+  state.insurers.forEach(ins => {
+    html += `<th style="min-width:210px">${escapeHtml(ins.name)}</th>`;
+  });
+  html += `</tr></thead><tbody>`;
+
+  state.coverages.forEach(c => {
+    html += `<tr><td><b>${escapeHtml(c.name)}</b></td>`;
+    state.insurers.forEach(ins => {
+      const v = c.values[ins.id] || { amount: 0, waitingDays: 0, reductionMonths: 0, reductionPct: 100 };
+      const realAmt = v.reductionMonths > 0 ? Math.round(v.amount * (v.reductionPct / 100)) : v.amount;
+      html += `<td>
+        <div class="cell-stack">
+          <div class="cell-row">
+            <span class="unit-label">면책</span>
+            <input class="num-input" style="width:62px" type="number" value="${v.waitingDays}" onchange="updateCovField('${c.id}','${ins.id}','waitingDays',this.value)" />
+            <span class="unit-label">일</span>
+          </div>
+          <div class="cell-row">
+            <span class="unit-label">감액</span>
+            <input class="num-input" style="width:52px" type="number" value="${v.reductionMonths}" onchange="updateCovField('${c.id}','${ins.id}','reductionMonths',this.value)" />
+            <span class="unit-label">개월간</span>
+            <input class="num-input" style="width:52px" type="number" value="${v.reductionPct}" onchange="updateCovField('${c.id}','${ins.id}','reductionPct',this.value)" />
+            <span class="unit-label">%</span>
+          </div>
+          <div class="calc-line">
+            1년내 실수령: <b>${realAmt.toLocaleString()}만 원</b> ${v.reductionMonths > 0 ? `(감액 ${v.reductionPct}%)` : '(100%)'}
+          </div>
+        </div>
+      </td>`;
+    });
+    html += `</tr>`;
+  });
+  html += `</tbody>`;
+  document.getElementById("termsTable").innerHTML = html;
+}
+
+function resetDemo() {
+  localStorage.removeItem(STORAGE_KEY_INSURERS);
+  localStorage.removeItem(STORAGE_KEY_COVERAGES);
+  localStorage.removeItem(STORAGE_KEY_CODES);
+  localStorage.removeItem(STORAGE_KEY_BASE);
+  state.baseAmount = 1000;
+  state.insurers = structuredClone(DEFAULT_INSURERS);
+  state.coverages = structuredClone(DEFAULT_COVERAGES);
+  state.codes = buildDefaultCodes();
+  renderAll();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+async function handlePdfFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const statusEl = document.getElementById("pdfStatus");
+  statusEl.classList.remove("hidden", "err");
+
+  if (location.protocol === "file:" || !(window.initialData && window.initialData.has_backend)) {
+    statusEl.classList.add("err");
+    statusEl.textContent = "PDF 자동 읽기는 피클 앱 안의 미니앱에서 작동합니다. (PC 단독 HTML 파일에서는 아래 표에 직접 숫자를 입력해 주세요.)";
+    document.getElementById("pdfInput").value = "";
+    return;
+  }
+
+  const CHUNK_SIZE = 85 * 1024;
+  let added = 0;
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    statusEl.textContent = `PDF 읽는 중 (${i + 1}/${files.length}): ${file.name}...`;
+    try {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      const uploadId = "u" + Date.now().toString(36) + "_" + i;
+      const totalChunks = Math.max(1, Math.ceil(bytes.length / CHUNK_SIZE));
+      for (let c = 0; c < totalChunks; c++) {
+        const slice = bytes.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
+        let bin = "";
+        for (let k = 0; k < slice.length; k++) bin += String.fromCharCode(slice[k]);
+        const b64 = btoa(bin);
+        const upRes = await fetch("api/upload-chunk" + location.search, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ upload_id: uploadId, chunk_index: c, data_b64: b64 })
+        });
+        if (!upRes.ok) throw new Error("업로드 실패");
+      }
+      const parseRes = await fetch("api/parse-pdf" + location.search, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ upload_id: uploadId, filename: file.name })
+      });
+      const data = await parseRes.json();
+      if (!data.ok) throw new Error(data.error || "분석 실패");
+
+      const newId = "ins" + Date.now().toString(36) + "_" + i;
+      const pType = data.plan_type || "비갱신";
+      const tLabel = data.term_label || pType;
+      const baseName = data.insurer_name || file.name;
+      // 같은 보험사의 갱신·비갱신 제안서를 같이 올리면 이름이 겹치므로 구분을 붙인다
+      const dupName = state.insurers.some(x => x.name === baseName);
+      state.insurers.push({
+        id: newId,
+        name: dupName ? `${baseName} (${pType})` : baseName,
+        planType: pType,
+        termLabel: tLabel,
+        underwritingType: data.underwriting_type || "건강체",
+        totalPremium: data.total_premium || 0,
+        matchedCount: data.matched_count || 0,
+        rowCount: data.row_count || 0,
+        extras: data.extras || [],
+        fileName: file.name
+      });
+
+      Object.entries(data.coverages || {}).forEach(([covName, vals]) => {
+        let cov = state.coverages.find(x => x.name === covName);
+        if (!cov) {
+          cov = { id: "cov_" + Math.random().toString(36).slice(2, 8), name: covName, values: {} };
+          state.insurers.forEach(ins => {
+            cov.values[ins.id] = { amount: 0, premium: 0, waitingDays: 0, reductionMonths: 0, reductionPct: 100 };
+          });
+          state.coverages.push(cov);
+        }
+        cov.values[newId] = vals;
+      });
+      state.coverages.forEach(cov => {
+        if (!cov.values[newId]) {
+          cov.values[newId] = { amount: 0, premium: 0, waitingDays: 0, reductionMonths: 0, reductionPct: 100 };
+        }
+      });
+
+      Object.keys(state.codes).forEach(code => {
+        const st = (data.codes && data.codes[code]) || "no";
+        state.codes[code][newId] = { status: st };
+      });
+
+      added++;
+      saveState();
+      renderAll();
+    } catch (err) {
+      statusEl.classList.add("err");
+      statusEl.textContent = `${file.name} 처리 중 오류가 났습니다: ${err.message}`;
+    }
+  }
+  if (added > 0 && !statusEl.classList.contains("err")) {
+    statusEl.textContent = `총 ${added}건의 제안서 PDF를 자동으로 분류해 추가했습니다. (비갱신/갱신 그룹별 순위가 자동 반영되었어요)`;
+  }
+  document.getElementById("pdfInput").value = "";
+}
+
+/* ---------------------------------------------------------------- 그 외 담보 */
+
+function renderExtras() {
+  const box = document.getElementById("extrasBox");
+  const body = document.getElementById("extrasBody");
+  const withExtras = state.insurers.filter(ins => (ins.extras || []).length);
+  if (!withExtras.length) {
+    box.classList.add("hidden");
+    body.innerHTML = "";
+    return;
+  }
+  const total = withExtras.reduce((s, ins) => s + (ins.extras || []).length, 0);
+  document.getElementById("extrasSummary").textContent =
+    `표에 넣지 않은 그 외 담보 (보험료 큰 순) · ${withExtras.length}개 제안서 · ${total}건`;
+  body.innerHTML = withExtras.map(ins => `
+    <div class="extras-ins">
+      <h4>${escapeHtml(ins.name)} <span style="font-weight:600;color:var(--text-muted)">(${ins.planType})</span></h4>
+      <ul>
+        ${(ins.extras || []).map(x => `<li><span>${escapeHtml(x.name)}</span><span>${Number(x.amount).toLocaleString()}만 / ${fmtWon(x.premium)}</span></li>`).join("")}
+      </ul>
+    </div>
+  `).join("");
+  box.classList.remove("hidden");
+}
+
+/* ---------------------------------------------------------------- PDF 내려받기 */
+
+let lastPdfUrl = null;
+
+function buildExportPayload() {
+  return {
+    baseAmount: state.baseAmount,
+    generatedAt: new Date().toLocaleDateString("ko-KR"),
+    insurers: state.insurers.map(ins => ({
+      id: ins.id,
+      name: ins.name,
+      planType: ins.planType,
+      termLabel: ins.termLabel || "",
+      underwritingType: formatUnderwritingDisplay(ins),
+      totalPremium: ins.totalPremium || 0,
+      coverageCount: ins.matchedCount || state.coverages.filter(c => (c.values[ins.id] || {}).amount > 0).length
+    })),
+    coverages: state.coverages.map(c => ({
+      name: c.name,
+      values: state.insurers.reduce((acc, ins) => {
+        const v = c.values[ins.id] || {};
+        acc[ins.id] = { amount: v.amount || 0, premium: v.premium || 0, note: v.note || "" };
+        return acc;
+      }, {})
+    }))
+  };
+}
+
+async function exportPdf() {
+  const btn = document.getElementById("btnExport");
+  const status = document.getElementById("exportStatus");
+  status.classList.remove("hidden", "err");
+
+  if (!state.insurers.length) {
+    status.classList.add("err");
+    status.textContent = "비교할 보험사가 없습니다. 먼저 제안서 PDF를 올려 주세요.";
+    return;
+  }
+  if (!(window.initialData && window.initialData.has_backend)) {
+    status.textContent = "브라우저 인쇄 / PDF 저장 창을 열었습니다.";
+    window.print();
+    return;
+  }
+
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "PDF 만드는 중…";
+  status.innerHTML = `<span>PDF를 만들고 있어요…</span>`;
+  try {
+    const res = await fetch("api/export-pdf" + location.search, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildExportPayload())
+    });
+    if (!res.ok) {
+      let msg = "HTTP " + res.status;
+      try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
+      throw new Error(msg);
+    }
+    const buf = await res.arrayBuffer();
+    const pdfBlob = new Blob([buf], { type: "application/pdf" });
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+    const fname = `제안서-담보별-비교표-${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    if (lastPdfUrl) URL.revokeObjectURL(lastPdfUrl);
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    lastPdfUrl = blobUrl;
+
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("PDF 변환 실패"));
+      reader.readAsDataURL(pdfBlob);
+    });
+
+    const primaryHref = isMobile ? dataUrl : blobUrl;
+    status.innerHTML = `<span>PDF가 준비됐어요 (${Math.max(1, Math.round(pdfBlob.size / 1024))}KB). 창이 안 뜨면 아래 버튼으로 받아 주세요.</span>
+      <a class="btn primary" href="prompt:제안서 담보별 보험료 계산기에서 지금 비교표 PDF로 보내줘" style="text-decoration:none;">채팅으로 PDF 받기</a>
+      <a id="pdfDownloadLink" class="btn" download="${fname}" href="${primaryHref}">PDF 파일 저장</a>
+      <button type="button" class="btn" onclick="window.print()">PC 인쇄</button>`;
+    const link = document.getElementById("pdfDownloadLink");
+    if (link) link.click();
+  } catch (err) {
+    status.classList.add("err");
+    status.textContent = "PDF를 만들지 못했습니다: " + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+function renderAll() {
+  document.getElementById("baseAmountSelect").value = String(state.baseAmount);
+  renderKPI();
+  renderPremiumTable();
+  renderRanking();
+  renderPresetBar();
+  renderCodeTable();
+  renderTermsTable();
+  renderExtras();
+}
+
+renderAll();
+</script>
+</body>
+</html>
