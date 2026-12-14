@@ -1305,9 +1305,24 @@ function buildExportPayload() {
   };
 }
 
+function submitPdfForm() {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = "api/export-pdf" + location.search;
+  form.target = "_blank";
+  form.style.display = "none";
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "payload";
+  input.value = JSON.stringify(buildExportPayload());
+  form.appendChild(input);
+  document.body.appendChild(form);
+  form.submit();
+  setTimeout(() => form.remove(), 1000);
+}
+
 async function exportPdf() {
-  const btn = document.getElementById("btnExport");
-  const status = document.getElementById("exportStatus");
+  const status = document.getElementById("pdfStatus");
   status.classList.remove("hidden", "err");
 
   if (!state.insurers.length) {
@@ -1321,50 +1336,11 @@ async function exportPdf() {
     return;
   }
 
-  const label = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = "PDF 만드는 중…";
-  status.innerHTML = `<span>PDF를 만들고 있어요…</span>`;
-  try {
-    const res = await fetch("api/export-pdf" + location.search, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildExportPayload())
-    });
-    if (!res.ok) {
-      let msg = "HTTP " + res.status;
-      try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
-      throw new Error(msg);
-    }
-    const buf = await res.arrayBuffer();
-    const pdfBlob = new Blob([buf], { type: "application/pdf" });
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
-    const fname = `제안서-담보별-비교표-${new Date().toISOString().slice(0, 10)}.pdf`;
-
-    if (lastPdfUrl) URL.revokeObjectURL(lastPdfUrl);
-    const blobUrl = URL.createObjectURL(pdfBlob);
-    lastPdfUrl = blobUrl;
-
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error("PDF 변환 실패"));
-      reader.readAsDataURL(pdfBlob);
-    });
-
-    const primaryHref = isMobile ? dataUrl : blobUrl;
-    status.innerHTML = `<span>PDF가 준비됐어요 (${Math.max(1, Math.round(pdfBlob.size / 1024))}KB). 창이 안 뜨면 아래 버튼으로 받아 주세요.</span>
-      <a id="pdfDownloadLink" class="btn primary" download="${fname}" href="${primaryHref}" style="text-decoration:none;">PDF 파일 저장</a>
-      <button type="button" class="btn" onclick="window.print()">PC 인쇄</button>`;
-    const link = document.getElementById("pdfDownloadLink");
-    if (link) link.click();
-  } catch (err) {
-    status.classList.add("err");
-    status.textContent = "PDF를 만들지 못했습니다: " + err.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = label;
-  }
+  // 노션 iframe 안에서도 차단되지 않도록 새 창 POST 폼으로 즉시 다운로드 실행
+  submitPdfForm();
+  status.innerHTML = `<span>새 창에서 PDF 다운로드가 시작됩니다.</span>
+    <button type="button" class="btn primary" onclick="submitPdfForm()">PDF 다시 받기</button>
+    <button type="button" class="btn" onclick="window.print()">브라우저 인쇄</button>`;
 }
 
 function renderAll() {

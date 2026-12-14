@@ -124,12 +124,27 @@ def parse_pdf():
 def api_export_pdf():
     if not _check_auth():
         return jsonify(ok=False, error="unauthorized"), 403
-    body = request.get_json(silent=True) or {}
+    import json
+    from urllib.parse import quote
+    body = request.get_json(silent=True)
+    if body is None:
+        raw_payload = request.form.get("payload", "")
+        if raw_payload:
+            try:
+                body = json.loads(raw_payload)
+            except Exception:
+                body = {}
+    body = body or {}
     pdf_bytes = exportpdf.build(body)
+    from datetime import datetime
+    fname = f"제안서-담보별-비교표-{datetime.now().strftime("%Y-%m-%d")}.pdf"
+    encoded_fname = quote(fname)
     return Response(
         pdf_bytes,
         mimetype="application/pdf",
-        headers={"Content-Disposition": "attachment; filename=proposal-comparison.pdf"},
+        headers={
+            "Content-Disposition": f"attachment; filename="proposal-comparison.pdf"; filename*=UTF-8''{encoded_fname}"
+        },
     )
 
 
