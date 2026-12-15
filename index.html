@@ -720,6 +720,34 @@ let state = {
   codes: JSON.parse(localStorage.getItem(STORAGE_KEY_CODES) || "null") || buildDefaultCodes()
 };
 
+function ensureRequiredCoverages() {
+  const newNames = ["종합병원질병1인실입원일당", "종합병원상해1인실입원일당"];
+  newNames.forEach(name => {
+    if (!state.coverages.some(c => c.name === name)) {
+      const obj = { id: "cov_" + Math.random().toString(36).slice(2, 8), name, values: {} };
+      state.insurers.forEach(ins => {
+        obj.values[ins.id] = { amount: 0, premium: 0, waitingDays: 0, reductionMonths: 0, reductionPct: 100 };
+      });
+      const prevIdx = name === "종합병원상해1인실입원일당"
+        ? state.coverages.findIndex(c => c.name === "종합병원질병1인실입원일당")
+        : -1;
+      if (prevIdx !== -1) {
+        state.coverages.splice(prevIdx + 1, 0, obj);
+      } else {
+        let anchorIdx = state.coverages.findIndex(c => c.name === "입원일당");
+        if (anchorIdx === -1) anchorIdx = state.coverages.findIndex(c => c.name === "질병입원일당");
+        if (anchorIdx === -1) anchorIdx = state.coverages.findIndex(c => c.name === "상해입원일당");
+        if (anchorIdx !== -1) {
+          state.coverages.splice(anchorIdx + 1, 0, obj);
+        } else {
+          state.coverages.push(obj);
+        }
+      }
+    }
+  });
+}
+ensureRequiredCoverages();
+
 function saveState(part) {
   if (!part || part === "insurers") localStorage.setItem(STORAGE_KEY_INSURERS, JSON.stringify(state.insurers));
   if (!part || part === "coverages") localStorage.setItem(STORAGE_KEY_COVERAGES, JSON.stringify(state.coverages));
