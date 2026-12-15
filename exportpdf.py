@@ -32,10 +32,7 @@ REN_SOFT = (0.99, 0.95, 0.86)
 NON = (0.10, 0.30, 0.55)
 NON_SOFT = (0.93, 0.96, 1.0)
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
 FONT_PAIRS = [
-    (os.path.join(_HERE, "fonts", "NotoSansKR-Regular.ttf"),
-     os.path.join(_HERE, "fonts", "NotoSansKR-Bold.ttf")),
     ("/workspace/assets/fonts/proposal-calculator/NotoSansKR-Regular.ttf",
      "/workspace/assets/fonts/proposal-calculator/NotoSansKR-Bold.ttf"),
     ("/workspace/fonts/NotoSansKR-var.ttf",
@@ -108,6 +105,8 @@ PRIORITY_ORDER = [
     "상해입원일당",
     "질병입원일당",
     "입원일당",
+    "종합병원질병1인실입원일당",
+    "종합병원상해1인실입원일당",
     "상해후유장해(3%이상)",
     "질병후유장해(3%이상)",
     "일반사망",
@@ -129,6 +128,8 @@ def _sort_coverages(coverages):
 
 def _cov_unit_base(cname, default_base):
     nm = cname or ""
+    if "1인실" in nm:
+        return 10, "10만당"
     if "입원일당" in nm:
         return 1, "1만당"
     if any(k in nm for k in ("질병수술", "상해수술", "골절진단", "깁스치료")):

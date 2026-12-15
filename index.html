@@ -859,6 +859,7 @@ function applyPreset(insId, mode) {
 
 function getCovUnitBase(covName, defaultBase) {
   const nm = String(covName || "");
+  if (nm.includes("1인실")) return 10;
   if (nm.includes("입원일당")) return 1;
   if (["질병수술", "상해수술", "골절진단", "깁스치료"].some(k => nm.includes(k))) return 10;
   return defaultBase;
